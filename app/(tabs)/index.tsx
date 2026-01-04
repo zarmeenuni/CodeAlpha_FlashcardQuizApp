@@ -1,98 +1,239 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import React, { useState } from "react";
+import {
+  Alert,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [cards, setCards] = useState([
+    {
+      id: 1,
+      question: "What is React Native?",
+      answer: "A framework to build mobile apps using JavaScript.",
+    },
+    {
+      id: 2,
+      question: "What is Expo?",
+      answer: "A tool that makes React Native development easier.",
+    },
+  ]);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const [index, setIndex] = useState(0);
+  const [showAnswer, setShowAnswer] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [editId, setEditId] = useState<number | null>(null);
+
+  const nextCard = () => {
+    setShowAnswer(false);
+    setIndex((index + 1) % cards.length);
+  };
+
+  const prevCard = () => {
+    setShowAnswer(false);
+    setIndex((index - 1 + cards.length) % cards.length);
+  };
+
+  const saveCard = () => {
+    if (!question || !answer) {
+      Alert.alert("Error", "Please fill all fields");
+      return;
+    }
+
+    if (editId) {
+      setCards(
+        cards.map((card) =>
+          card.id === editId ? { ...card, question, answer } : card
+        )
+      );
+    } else {
+      setCards([
+        ...cards,
+        { id: Date.now(), question, answer },
+      ]);
+    }
+
+    setQuestion("");
+    setAnswer("");
+    setEditId(null);
+    setModalVisible(false);
+  };
+
+  const editCard = () => {
+    const card = cards[index];
+    setQuestion(card.question);
+    setAnswer(card.answer);
+    setEditId(card.id);
+    setModalVisible(true);
+  };
+
+  const deleteCard = () => {
+    Alert.alert("Delete", "Are you sure?", [
+      { text: "Cancel" },
+      {
+        text: "Delete",
+        onPress: () => {
+          const updated = cards.filter((_, i) => i !== index);
+          setCards(updated);
+          setIndex(0);
+        },
+      },
+    ]);
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Flashcard Quiz App</Text>
+
+      <View style={styles.card}>
+        <Text style={styles.cardText}>
+          {showAnswer
+            ? cards[index].answer
+            : cards[index].question}
+        </Text>
+      </View>
+
+      <TouchableOpacity
+        style={styles.btn}
+        onPress={() => setShowAnswer(!showAnswer)}
+      >
+        <Text style={styles.btnText}>Show Answer</Text>
+      </TouchableOpacity>
+
+      <View style={styles.row}>
+        <TouchableOpacity style={styles.smallBtn} onPress={prevCard}>
+          <Text style={styles.btnText}>Previous</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.smallBtn} onPress={nextCard}>
+          <Text style={styles.btnText}>Next</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.row}>
+        <TouchableOpacity style={styles.editBtn} onPress={editCard}>
+          <Text style={styles.btnText}>Edit</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.deleteBtn} onPress={deleteCard}>
+          <Text style={styles.btnText}>Delete</Text>
+        </TouchableOpacity>
+      </View>
+
+      <TouchableOpacity
+        style={styles.addBtn}
+        onPress={() => setModalVisible(true)}
+      >
+        <Text style={styles.btnText}>Add Flashcard</Text>
+      </TouchableOpacity>
+
+      {/* ADD / EDIT MODAL */}
+      <Modal visible={modalVisible} animationType="slide">
+        <View style={styles.modal}>
+          <TextInput
+            placeholder="Enter Question"
+            style={styles.input}
+            value={question}
+            onChangeText={setQuestion}
+          />
+          <TextInput
+            placeholder="Enter Answer"
+            style={styles.input}
+            value={answer}
+            onChangeText={setAnswer}
+          />
+
+          <TouchableOpacity style={styles.btn} onPress={saveCard}>
+            <Text style={styles.btnText}>Save</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => setModalVisible(false)}>
+            <Text style={{ marginTop: 15, textAlign: "center" }}>
+              Cancel
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    padding: 20,
+    justifyContent: "center",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  title: {
+    fontSize: 22,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginBottom: 20,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  card: {
+    padding: 30,
+    backgroundColor: "#f2f2f2",
+    borderRadius: 10,
+  },
+  cardText: {
+    fontSize: 18,
+    textAlign: "center",
+  },
+  btn: {
+    backgroundColor: "#4CAF50",
+    padding: 12,
+    borderRadius: 5,
+    marginTop: 15,
+  },
+  btnText: {
+    color: "#fff",
+    textAlign: "center",
+    fontWeight: "bold",
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 15,
+  },
+  smallBtn: {
+    backgroundColor: "#2196F3",
+    padding: 10,
+    width: "45%",
+    borderRadius: 5,
+  },
+  editBtn: {
+    backgroundColor: "#FF9800",
+    padding: 10,
+    width: "45%",
+    borderRadius: 5,
+  },
+  deleteBtn: {
+    backgroundColor: "#F44336",
+    padding: 10,
+    width: "45%",
+    borderRadius: 5,
+  },
+  addBtn: {
+    backgroundColor: "#673AB7",
+    padding: 12,
+    borderRadius: 5,
+    marginTop: 20,
+  },
+  modal: {
+    flex: 1,
+    justifyContent: "center",
+    padding: 20,
+  },
+  input: {
+    borderWidth: 1,
+    padding: 10,
+    marginBottom: 10,
+    borderRadius: 5,
   },
 });
